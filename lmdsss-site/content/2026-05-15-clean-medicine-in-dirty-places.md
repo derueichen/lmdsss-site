@@ -3,6 +3,7 @@ title: Clean Medicine in Dirty Places 髒亂環境下的乾淨醫療
 subtitle: 如何在混亂、資源匱乏、甚至滿地泥濘的環境中，透過條理分明的動線與處置，給出當下現實可行的醫療。
 date: 2026-05-15
 author: 陳沛穎、陳德叡
+category: 知識與技術
 substack_url: https://lmdsssproject.substack.com/p/clean-medicine-in-dirty-places
 cover: https://substackcdn.com/image/fetch/$s_!e4Ho!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F1ee20c7c-1e84-42ea-864a-5f542abd54cc_1872x1408.jpeg
 ---

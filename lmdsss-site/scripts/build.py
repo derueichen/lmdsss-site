@@ -106,6 +106,7 @@ def load_posts():
             "date": meta.get("date", ""),
             "author": meta.get("author", ""),
             "cover": meta.get("cover", ""),
+            "category": meta.get("category", "其他"),
             "substack_url": meta.get("substack_url", ""),
             "html": md_to_html(body),
         })
@@ -127,10 +128,10 @@ def post_card(post):
         f'<div class="card-cover"><img loading="lazy" src="{post["cover"]}" alt=""></div>'
         if post["cover"] else ""
     )
-    return f"""<a class="card" href="posts/{post['slug']}.html">
+    return f"""<a class="card" data-category="{post['category']}" href="posts/{post['slug']}.html">
   {cover}
   <div class="card-body">
-    <time>{post['date']}</time>
+    <span class="card-cat">{post['category']}</span><time>{post['date']}</time>
     <h3>{post['title']}</h3>
     <p>{excerpt(post)}</p>
   </div>
@@ -164,15 +165,34 @@ def build_index(posts, about_html):
   </div>
 </section>"""
     cards = "\n".join(post_card(p) for p in posts)
+    preferred = ["行動紀錄", "知識與技術", "活動與講座"]
+    found = [c for c in preferred if any(p["category"] == c for p in posts)]
+    found += sorted({p["category"] for p in posts} - set(found))
+    chips = '<button class="on" data-cat="全部">全部</button>' + "".join(
+        f'<button data-cat="{c}">{c}</button>' for c in found
+    )
     articles = f"""
 <section id="articles" class="articles">
   <div class="wrap">
     <h2>所有文章</h2>
+    <div class="cat-filter" id="catFilter">{chips}</div>
     <div class="grid">
 {cards}
     </div>
   </div>
-</section>"""
+</section>
+<script>
+document.querySelectorAll('#catFilter button').forEach(function (btn) {{
+  btn.addEventListener('click', function () {{
+    document.querySelectorAll('#catFilter button').forEach(function (b) {{ b.classList.remove('on'); }});
+    btn.classList.add('on');
+    var cat = btn.dataset.cat;
+    document.querySelectorAll('.grid .card').forEach(function (card) {{
+      card.style.display = (cat === '全部' || card.dataset.category === cat) ? '' : 'none';
+    }});
+  }});
+}});
+</script>"""
     (ROOT / "index.html").write_text(
         page_shell(f"{SITE_TITLE}｜{SITE_DESC}", intro + articles, depth=0, active="home"),
         encoding="utf-8",
@@ -214,6 +234,7 @@ def build_posts(posts):
         content = f"""
 <article class="page wrap">
   <p class="crumbs"><a href="../index.html#articles">← 回文章列表</a></p>
+  <span class="post-cat">{post['category']}</span>
   <h1>{post['title']}</h1>
   <p class="post-meta">{post['date']}｜{post['author']}</p>
   <div class="prose">{post['html']}</div>

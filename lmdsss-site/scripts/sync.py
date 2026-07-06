@@ -41,6 +41,16 @@ def existing_slugs():
     return slugs
 
 
+def guess_category(title):
+    """依標題關鍵字自動分類,之後可在 .md 檔手動調整 category 欄位。"""
+    t = title or ""
+    if re.search(r"宣傳|報名|講座|邀請|讀書會|直播|分享會|線上分享|工作坊", t):
+        return "活動與講座"
+    if re.search(r"後記|AAR|回顧|年會|紀錄|演練後", t):
+        return "行動紀錄"
+    return "知識與技術"
+
+
 def to_markdown(html):
     h = html2text.HTML2Text()
     h.body_width = 0
@@ -67,6 +77,7 @@ def save_post(post):
         f"subtitle: {subtitle}",
         f"date: {date}",
         f"author: {authors}",
+        f"category: {guess_category(title)}",
         f"substack_url: {post.get('canonical_url', '')}",
     ]
     if cover:
