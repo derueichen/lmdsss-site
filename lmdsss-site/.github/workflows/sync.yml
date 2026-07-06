@@ -1,0 +1,49 @@
+name: 同步 Substack 文章並部署網站
+
+on:
+  schedule:
+    - cron: "0 22 * * *"   # 每天台灣時間早上 6:00(UTC 22:00)
+  workflow_dispatch: {}     # 也可以在 GitHub 網頁上手動觸發
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  sync-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安裝套件
+        run: pip install -r requirements.txt
+
+      - name: 同步 Substack 新文章並重建網站
+        run: python3 scripts/sync.py
+
+      - name: 若有新文章則提交回 repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "自動同步 Substack 新文章"
+          git push
+
+      - name: 上傳網站檔案
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+      - name: 部署到 GitHub Pages
+        uses: actions/deploy-pages@v4
