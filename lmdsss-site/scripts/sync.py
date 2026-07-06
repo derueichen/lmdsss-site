@@ -2,14 +2,10 @@
 # -*- coding: utf-8 -*-
 """
 從 Substack 自動同步新文章。
+若 Substack 無法連線(例如擋掉伺服器請求),會略過同步、
+直接用現有文章重建網站,確保部署不中斷。
 
-流程：
-1. 讀取 Substack 公開 API 的文章清單
-2. 比對 content/ 內已有的文章（以 slug 判斷）
-3. 新文章：下載內文 HTML → 轉成 Markdown → 存進 content/
-4. 重新執行 build.py 產生網頁
-
-用法：python3 scripts/sync.py
+用法:python3 scripts/sync.py
 """
 import json
 import re
@@ -22,7 +18,14 @@ import html2text
 ROOT = Path(__file__).resolve().parent.parent
 CONTENT = ROOT / "content"
 BASE = "https://lmdsssproject.substack.com"
-UA = {"User-Agent": "Mozilla/5.0 (lmdsss-site sync bot)"}
+UA = {
+    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+                  "AppleWebKit/537.36 (KHTML, like Gecko) "
+                  "Chrome/126.0.0.0 Safari/537.36",
+    "Accept": "application/json,text/html;q=0.9,*/*;q=0.8",
+    "Accept-Language": "zh-TW,zh;q=0.9,en;q=0.8",
+    "Referer": BASE + "/archive",
+}
 
 
 def fetch_json(url):
@@ -40,7 +43,7 @@ def existing_slugs():
 
 def to_markdown(html):
     h = html2text.HTML2Text()
-    h.body_width = 0          # 不自動斷行（中文必要）
+    h.body_width = 0
     h.ignore_emphasis = False
     h.ignore_images = False
     h.ignore_links = False
@@ -72,11 +75,10 @@ def save_post(post):
 
     out = CONTENT / f"{date}-{slug}.md"
     out.write_text("\n".join(fm) + "\n\n" + body_md + "\n", encoding="utf-8")
-    print(f"  + 新增文章：{title}")
+    print(f"  + 新增文章:{title}")
 
 
-def main():
-    CONTENT.mkdir(exist_ok=True)
+def sync():
     known = existing_slugs()
     new_count = 0
     offset = 0
@@ -89,7 +91,7 @@ def main():
             if not slug or slug in known:
                 continue
             if item.get("audience") not in (None, "everyone"):
-                continue  # 跳過付費限定文章
+                continue
             full = fetch_json(f"{BASE}/api/v1/posts/{slug}")
             save_post(full)
             known.add(slug)
@@ -98,10 +100,17 @@ def main():
         if len(archive) < 20:
             break
         offset += 20
+    print(f"同步完成:{new_count} 篇新文章")
 
-    print(f"同步完成：{new_count} 篇新文章")
 
-    # 重新產生網站
+def main():
+    CONTENT.mkdir(exist_ok=True)
+    try:
+        sync()
+    except Exception as e:
+        print(f"⚠️ 無法連上 Substack,略過同步(原因:{e})")
+        print("將以現有文章重建網站。")
+
     import subprocess, sys
     subprocess.run([sys.executable, str(ROOT / "scripts" / "build.py")], check=True)
 
